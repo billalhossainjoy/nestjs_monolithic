@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      target: production
+    restart: unless-stopped
+    ports:
+      - "6000:3000"
+    env_file:
+      - .env.production
+    environment:
+      DATABASE_URL: "postgresql://root:password@postgres:5432/inragz"
+    depends_on:
+      - db
+    networks:
+      - nest-network-prod
+    command: node dist/main.js
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    ports:
+      - "6001:5432"
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: inragz
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - nest-network-prod
+
+  cloudflare:
+    image: cloudflare/cloudflared  # https://api.billal.space/
+    command: tunnel --no-autoupdate run --url http://server:3000 --token eyJhIjoiNjY0OWViMzI3NGE3NjAyMTJmNTgwMjViMTYxMjUzZWQiLCJ0IjoiZTk5NDMzOWQtZGE2OC00M2Y5LTg5N2QtZjUzMjYxNmUwYWFjIiwicyI6Ik5qbGpNV1ZtTnpNdFpqa3pNQzAwTlRjd0xUZ3pNemt0TVRjM01XUTBPREZrWVRjeiJ9
+    networks:
+      - nest-network-prod
+    volumes:
+      - ./cloudflared:/etc/cloudflared
+    restart: unless-stopped
+
+volumes:
+  db_data:
+
+networks:
+  nest-network-prod:
